@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Ask Bar, une publicité en 3D</title>
+<meta name="description" content="Une publicité en 3D de 21 secondes, faite par Timoteo Adrogué pour son application Ask Bar.">
+<meta property="og:title" content="Une publicité en 3D de 21 secondes">
+<meta property="og:description" content="Faite par Timoteo Adrogué pour son application, Ask Bar.">
+<meta property="og:image" content="https://timoteoadrogue.github.io/videos-3d/apercu.jpg">
+<meta property="og:url" content="https://timoteoadrogue.github.io/videos-3d/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect width='1' height='1' fill='%23f7442e'/%3E%3C/svg%3E">
+<link rel="preload" href="mona.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Mona;src:url(mona.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
+*{box-sizing:border-box;margin:0}
+html{background:#f7442e;color:#fff;transition:color .15s;-webkit-text-size-adjust:100%}
+html.light{color:#14110f}
+body{font:500 18px/1.45 Mona,system-ui,sans-serif;min-height:100svh;overflow-x:clip}
+#air{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{min-height:100svh;display:grid;justify-items:center;align-content:start}
+video{display:block;width:auto;aspect-ratio:9/16;height:min(177.78vw,100svh - 132px);object-fit:cover;cursor:pointer;
+  mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(#000 93%,transparent);mask-composite:intersect}
+h1,#line{font-stretch:75%;font-weight:800;line-height:1.08;text-wrap:balance}
+.say,.who{width:100%;padding:0 24px;text-align:center}
+.say{background:linear-gradient(transparent,rgb(0 0 0/.42) 40px);margin-top:-24px;padding-top:24px;position:relative}
+#line{font-size:25px;min-height:2.16em;display:grid;place-content:end center}
+.btn{display:flex;gap:4px;justify-content:center;margin-top:10px}
+button{font:inherit;font-weight:700;min-height:48px;padding:0 20px;border:0;border-radius:999px;cursor:pointer;background:none;color:inherit}
+#snd{background:#14110f;color:#fff}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.who{background:rgb(0 0 0/.42);padding-block:34px max(48px,env(safe-area-inset-bottom));flex:1}
+h1{font-size:30px;margin-bottom:14px}
+.who p{max-width:36ch;margin-inline:auto}
+.nb{white-space:nowrap}
+.by{margin-top:18px;font-weight:700}
+@media(min-aspect-ratio:5/4){
+  main{grid-template:"who film say" 100svh/minmax(0,1fr) auto minmax(0,1fr);align-content:stretch}
+  video{grid-area:film;height:100svh;mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+  .say,.who{align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;margin:0;padding:0 clamp(18px,3.4vw,64px) clamp(20px,6svh,64px)}
+  .who{grid-area:who;background:linear-gradient(90deg,rgb(0 0 0/.46),rgb(0 0 0/.38) 78%,transparent)}
+  .say{grid-area:say;background:linear-gradient(270deg,rgb(0 0 0/.46),rgb(0 0 0/.38) 78%,transparent)}
+  h1,#line{font-size:clamp(23px,2.5vw,42px)}
+  #line{place-content:end start;min-height:0}
+  .who p{margin-inline:0}
+  .btn{justify-content:flex-start;margin-top:20px}
+}
+</style>
+</head>
+<body>
+<canvas id="air" width="2" height="16" aria-hidden="true"></canvas>
+<main>
+  <video src="ask-bar.mp4" poster="poster.jpg" width="1080" height="1920" playsinline muted loop controls preload="auto" aria-label="Publicité en 3D pour l’application Ask Bar, en anglais, 21 secondes"></video>
+  <section class="say" aria-label="La voix, traduite en français">
+    <p id="line">Cette IA ne vous donne pas la réponse.</p>
+    <div class="btn"><button id="snd" type="button">Avec le son</button><button id="run" type="button">Lecture</button></div>
+  </section>
+  <section class="who">
+    <h1>J’ai fait cette publicité en 3D pour mon application, Ask Bar.</h1>
+    <p>La vôtre serait en français, sur votre histoire ou votre produit. Si l’idée vous plaît, répondez simplement à mon <span class="nb">e-mail</span>.</p>
+    <p class="by">Timoteo Adrogué</p>
+  </section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),v=document.querySelector("video"),air=$("air").getContext("2d"),line=$("line"),snd=$("snd"),run=$("run"),ROWS=16;
+// what the English voice says, in French, and when
+const SAY=[[0,"Cette IA ne vous donne pas la réponse."],[2.05,"Pas tout de suite."],[3.1,"Elle regarde votre écran et vous donne un indice."],[6.05,"Juste assez pour trouver par vous-même."],[8,"Ça coince encore ?"],[9,"Une touche, et voilà la réponse."],[11.2,"Encore une, et voilà chaque étape."],[15,"Elle flotte sur tout et en prend la couleur."],[18,"Ask Bar, pour Mac."],[19.1,"Commentez « BAR » pour l’essayer en avant-première."]];
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let said=0,heard=false,painted=false;
+v.controls=false;v.muted=true;
+// the window takes the colours at the edge of the film, row by row
+function paint(){
+  const b=v.getBoundingClientRect(),k=ROWS/innerHeight,W=v.videoWidth,H=v.videoHeight,a=b.top*k,z=b.bottom*k;
+  air.globalAlpha=painted?.35:1;painted=true;
+  [0,W-8].forEach((x,i)=>{
+    if(a>0)air.drawImage(v,x,0,8,8,i,0,1,a);
+    air.drawImage(v,x,0,8,H,i,a,1,z-a);
+    if(z<ROWS)air.drawImage(v,x,H-8,8,8,i,z,1,ROWS-z);
+  });
+}
+function frame(){
+  if(v.readyState>1)paint();
+  const t=v.currentTime;let i=SAY.length-1;while(SAY[i][0]>t)i--;
+  if(i!==said){said=i;line.textContent=SAY[i][1];if(!calm)line.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.2,.7,.2,1)"})}
+  document.documentElement.classList.toggle("light",t>=16&&t<16.5); // the one white scene
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+const label=()=>{snd.textContent=v.muted?"Avec le son":"Couper le son";run.textContent=v.paused?"Lecture":"Pause"};
+for(const e of["play","pause","volumechange"])v.addEventListener(e,label);
+const toggle=()=>v.paused?v.play():v.pause();
+run.addEventListener("click",toggle);v.addEventListener("click",toggle);
+snd.addEventListener("click",()=>{
+  v.muted=!v.muted;
+  if(!v.muted&&!heard){heard=true;v.currentTime=0;if(!calm)v.animate([{opacity:0},{opacity:1}],{duration:380,easing:"ease-out"})} // first time with sound: from the start
+  v.play();
+});
+if(!calm)v.play().catch(()=>{});
+}
+</script>
+</body>
+</html>
